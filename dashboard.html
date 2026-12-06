@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Router — پنل مدیریت هوشمند مدل‌ها و API</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0b111a;
+      --surface: #131b26;
+      --surface-2: #0f1621;
+      --surface-hover: #182230;
+      --border: #1e293b;
+      --border-soft: rgba(30, 41, 59, 0.7);
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #0ea5e9;
+      --accent-hover: #38bdf8;
+      --accent-soft: rgba(14, 165, 233, 0.14);
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --purple: #a855f7;
+      --purple-soft: rgba(168, 85, 247, 0.14);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Vazirmatn", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+
+    /* App Layout (NexNode RTL Shell) */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: 268px;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 20px 16px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 6px 20px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(14, 165, 233, 0.35);
+      color: var(--accent-hover);
+      display: grid;
+      place-items: center;
+    }
+
+    .brand-name {
+      font-weight: 800;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-align: right;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-hover);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: var(--accent-soft);
+      border-color: rgba(14, 165, 233, 0.3);
+      color: var(--accent-hover);
+    }
+
+    .nav-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .nav-badge {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--muted);
+      font-size: 0.74rem;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(14, 165, 233, 0.2);
+      color: var(--accent-hover);
+    }
+
+    /* Bottom Balance Card (NexNode Signature) */
+    .balance-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-top: 14px;
+    }
+
+    .balance-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: var(--muted);
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+
+    .balance-usd {
+      font-size: 1.35rem;
+      font-weight: 800;
+      direction: ltr;
+      text-align: right;
+      color: var(--text);
+    }
+
+    .balance-toman {
+      font-size: 0.76rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .balance-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.75rem;
+    }
+
+    .key-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--muted);
+      direction: ltr;
+      font-size: 0.72rem;
+    }
+
+    /* Main Content */
+    .main {
+      flex: 1;
+      padding: 26px 32px 64px;
+      max-width: 1320px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 1.45rem;
+      font-weight: 800;
+    }
+
+    .page-sub {
+      margin: 2px 0 0;
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 9px 15px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn:hover { background: var(--surface-hover); border-color: #334155; }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-success {
+      background: var(--green-soft);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: var(--green);
+    }
+
+    .btn-danger {
+      background: var(--rose-soft);
+      border-color: rgba(244, 63, 94, 0.35);
+      color: var(--rose);
+    }
+    .btn-danger:hover { background: rgba(244, 63, 94, 0.24); }
+
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 0.79rem;
+      border-radius: 8px;
+    }
+
+    .btn-icon {
+      padding: 6px 8px;
+      font-size: 0.8rem;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .dot-green { background: var(--green); box-shadow: 0 0 8px rgba(34, 197, 94, 0.6); }
+    .dot-amber { background: var(--amber); box-shadow: 0 0 8px rgba(245, 158, 11, 0.6); }
+    .dot-rose { background: var(--rose); box-shadow: 0 0 8px rgba(244, 63, 94, 0.6); }
+    .dot-muted { background: #64748b; }
+
+    /* Cards & Tables (NexNode Style) */
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .panel-card-header {
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-card-title {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin: 0;
+    }
+
+    .panel-card-desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin: 2px 0 0;
+    }
+
+    .table-wrap { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    thead th {
+      padding: 12px 18px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      background: rgba(11, 17, 26, 0.45);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-soft);
+      transition: background 0.12s ease;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: var(--surface-hover); }
+
+    td {
+      padding: 15px 18px;
+      vertical-align: middle;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      direction: ltr;
+      display: inline-block;
+    }
+    td.mono {
+      display: table-cell;
+      text-align: right;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.78rem;
+      direction: ltr;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    .chip:hover { border-color: var(--accent); color: #fff; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-green { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.25); }
+    .badge-blue { background: var(--accent-soft); color: var(--accent-hover); border: 1px solid rgba(14, 165, 233, 0.28); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.28); }
+    .badge-rose { background: var(--rose-soft); color: var(--rose); border: 1px solid rgba(244, 63, 94, 0.28); }
+    .badge-muted { background: rgba(148, 163, 184, 0.12); color: var(--muted); border: 1px solid rgba(148, 163, 184, 0.2); }
+
+    .bar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 130px;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .kpi-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 1.45rem; font-weight: 800; color: var(--text); }
+    .kpi-sub { font-size: 0.76rem; color: var(--muted); margin-top: 4px; }
+
+    /* Inputs & Forms */
+    .input, .select {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      outline: none;
+      width: 100%;
+    }
+    .input:focus, .select:focus { border-color: var(--accent); }
+    .input-ltr { direction: ltr; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.8rem; }
+
+    /* Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 42px;
+      height: 23px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: #273449;
+      transition: 0.2s;
+      border-radius: 999px;
+    }
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 17px;
+      width: 17px;
+      right: 3px;
+      bottom: 3px;
+      background: #fff;
+      transition: 0.2s;
+      border-radius: 50%;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(-19px); }
+
+    /* Provider Row Details */
+    .provider-card {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .provider-card:last-child { border-bottom: none; }
+    .provider-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .provider-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .prio-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.84rem;
+      color: var(--accent-hover);
+    }
+    .provider-fields {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    /* Chart */
+    .chart-box {
+      padding: 18px 20px 14px;
+    }
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      height: 190px;
+      padding: 12px 6px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .chart-col {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+      min-width: 24px;
+    }
+    .chart-stack {
+      width: 100%;
+      max-width: 34px;
+      display: flex;
+      flex-direction: column-reverse;
+      border-radius: 6px 6px 0 0;
+      overflow: hidden;
+      min-height: 2px;
+      background: rgba(255, 255, 255, 0.04);
+      cursor: pointer;
+    }
+    .chart-seg {
+      width: 100%;
+      transition: opacity 0.15s;
+    }
+    .chart-seg:hover { opacity: 0.82; }
+    .chart-day {
+      font-size: 0.68rem;
+      color: var(--muted);
+      margin-top: 6px;
+      direction: ltr;
+    }
+    .chart-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 9, 15, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 760px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+    .modal-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 22px;
+      background: #1e293b;
+      color: #fff;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 2000;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      padding: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; border-left: none; border-bottom: 1px solid var(--border); }
+      .main { padding: 18px 14px 48px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar (NexNode Style) -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <div class="brand-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-name">Claude Router</div>
+            <div class="brand-sub">مدیریت مدل‌ها و API</div>
+          </div>
+        </div>
+        <span id="sidebarStatusDot" class="dot dot-green" title="وضعیت پروکسی"></span>
+      </div>
+
+      <nav class="nav-list">
+        <button class="nav-item active" data-tab="models" onclick="switchTab('models')">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            مدل‌ها و مسیریابی
+          </span>
+          <span class="nav-badge" id="navModelsBadge">3</span>
+        </button>
+
+        <button class="nav-item" data-tab="providers" onclick="switchTab('providers')">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4"/><path d="M12 18v4"/><path d="m4.93 4.93 2.83 2.83"/><path d="m16.24 16.24 2.83 2.83"/><path d="M2 12h4"/><path d="M18 12h4"/></svg>
+            سرویس‌های رایگان و اولویت
+          </span>
+          <span class="nav-badge" id="navProvidersBadge">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="usage" onclick="switchTab('usage')">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            مصرف و نمودارها
+          </span>
+        </button>
+
+        <button class="nav-item" data-tab="settings" onclick="switchTab('settings')">
+          <span class="nav-item-left">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            تنظیمات و اتصال
+          </span>
+        </button>
+      </nav>
+
+      <!-- Bottom Balance Card -->
+      <div class="balance-card">
+        <div class="balance-head">
+          <span id="balanceTitle">اعتبار OpenRouter</span>
+          <button class="btn btn-icon" style="padding:3px 6px;border-radius:6px;" onclick="refreshOpenRouterBalance(true)" title="بروزرسانی موجودی">↻</button>
+        </div>
+        <div class="balance-usd" id="balanceUsd">—</div>
+        <div class="balance-toman" id="balanceToman">کلید OpenRouter تنظیم نشده</div>
+        <div class="balance-footer">
+          <span class="key-chip" id="sidebarKeyMask">بدون کلید</span>
+          <span id="sidebarProxyLabel" class="badge badge-green">فعال</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Area -->
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 class="page-title" id="pageTitle">مدل‌ها و مسیریابی</h1>
+          <p class="page-sub" id="pageSub">انتخاب مدل مقصد برای هر اسلات Claude Desktop (تغییرات بدون نیاز به ری‌استارت اعمال می‌شوند)</p>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn" onclick="refreshAll(true)">↻ بروزرسانی</button>
+          <button class="btn" id="toggleProxyBtn" onclick="toggleProxy()">
+            <span class="dot dot-green" id="toggleProxyDot"></span>
+            <span id="toggleProxyText">پروکسی فعال است</span>
+          </button>
+          <button class="btn btn-primary" onclick="openAddProviderModal()">+ افزودن سرویس دلخواه</button>
+        </div>
+      </div>
+
+      <!-- TAB 1: Models & Slot Routing -->
+      <section class="tab-pane active" id="tab-models">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title">اسلات‌های کلود (OpenRouter Mapping)</h2>
+              <p class="panel-card-desc">وقتی در Claude Desktop یکی از این مدل‌ها را انتخاب می‌کنید، پروکسی آن را به مدل مقصد زیر هدایت می‌کند.</p>
+            </div>
+            <span class="chip" id="gatewayChip" onclick="copyText(appState?.gateway_url || 'http://127.0.0.1:8787')" title="کلیک برای کپی">http://127.0.0.1:8787</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>اسلات کلود</th>
+                  <th>مدل مقصد فعلی</th>
+                  <th>قدرت مدل</th>
+                  <th>هزینه ماهانه (۵س/روز)</th>
+                  <th>عملیات</th>
+                </tr>
+              </thead>
+              <tbody id="slotsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Free API Providers & Fallback Priority -->
+      <section class="tab-pane" id="tab-providers">
+        <div class="panel-card" style="padding: 14px 20px; background: linear-gradient(90deg, rgba(14,165,233,0.08), rgba(34,197,94,0.05));">
+          <div style="font-weight:700; margin-bottom:4px;">صف اولویت‌بندی هوشمند (Fallback Chain)</div>
+          <div style="font-size:0.82rem; color:var(--muted);">
+            پروکسی به ترتیب از <strong>اولویت ۱</strong> شروع می‌کند. اگر سرویس رایگان خطای سهمیه (429) یا قطعی داد، به‌صورت خودکار وارد <strong>Cooldown موقت</strong> شده و بدون قطع شدن کار، سراغ اولویت بعدی (و در نهایت OpenRouter پولی) می‌رود.
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title">ارائه‌دهندگان API (رایگان و پولی)</h2>
+              <p class="panel-card-desc">روی لینک ثبت‌نام هر سایت کلیک کنید، کلید API را وارد کنید، دکمه تست Tool Call را بزنید و کلید فعال‌سازی را روشن کنید.</p>
+            </div>
+            <button class="btn btn-primary btn-sm" onclick="openAddProviderModal()">+ افزودن سرویس جدید</button>
+          </div>
+          <div id="providersList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Usage & Charts -->
+      <section class="tab-pane" id="tab-usage">
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">وضعیت کلید OpenRouter</div>
+            <div class="kpi-val mono" id="kpiOrUsage">—</div>
+            <div class="kpi-sub" id="kpiOrSub">در حال بررسی...</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">مصرف امروز (ثبت‌شده در پروکسی)</div>
+            <div class="kpi-val" id="kpiTodayReq">0 درخواست</div>
+            <div class="kpi-sub" id="kpiTodayCost">$0.0000 تخمینی</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">صرفه‌جویی با API رایگان</div>
+            <div class="kpi-val" style="color:var(--green);" id="kpiFreePct">0%</div>
+            <div class="kpi-sub" id="kpiFreeSub">0 رایگان از 0 کل درخواست</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">مجموع توکن‌های عبوری</div>
+            <div class="kpi-val mono" id="kpiTokens">0</div>
+            <div class="kpi-sub" id="kpiTokensSub">ورودی: 0 • خروجی: 0</div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title" style="display:flex; align-items:center; gap:8px;">
+                نمودار مصرف روزانه (۱۴ روز اخیر)
+                <span class="badge badge-green" style="font-size:0.7rem;"><span class="dot dot-green"></span> زنده (هر ۵ ثانیه)</span>
+              </h2>
+              <p class="panel-card-desc">تفکیک مصرف هر مدل در هر روز — بدون نیاز به رفرش صفحه</p>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-sm" id="metricReqBtn" onclick="setChartMetric('requests')">تعداد درخواست</button>
+              <button class="btn btn-sm" id="metricTokBtn" onclick="setChartMetric('tokens')">توکن</button>
+              <button class="btn btn-sm" id="metricCostBtn" onclick="setChartMetric('cost_usd')">هزینه ($)</button>
+            </div>
+          </div>
+          <div class="chart-box">
+            <div class="chart-bars" id="dailyChartBars"></div>
+            <div class="chart-legend" id="dailyChartLegend"></div>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2 class="panel-card-title">تفکیک مصرف به ازای هر مدل</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>مدل</th>
+                  <th>سرویس</th>
+                  <th>نوع</th>
+                  <th>تعداد درخواست</th>
+                  <th>توکن ورودی / خروجی</th>
+                  <th>هزینه تقریبی</th>
+                </tr>
+              </thead>
+              <tbody id="usageByModelBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <h2 class="panel-card-title">آخرین درخواست‌ها</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>زمان</th>
+                  <th>مدل مقصد</th>
+                  <th>سرویس پاسخ‌دهنده</th>
+                  <th>توکن</th>
+                  <th>هزینه</th>
+                  <th>سرعت</th>
+                </tr>
+              </thead>
+              <tbody id="recentRequestsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: Settings & Server Control -->
+      <section class="tab-pane" id="tab-settings">
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title">تنظیمات کلید و اتصال Claude Desktop</h2>
+              <p class="panel-card-desc">در تنظیمات Claude Desktop آدرس Gateway را روی آدرس زیر بگذارید.</p>
+            </div>
+          </div>
+          <div class="settings-grid">
+            <div>
+              <label class="field-label">آدرس Gateway برای Claude Desktop</label>
+              <div style="display:flex; gap:8px;">
+                <input class="input input-ltr" id="setGatewayUrl" readonly value="http://127.0.0.1:8787" />
+                <button class="btn btn-sm" onclick="copyText(document.getElementById('setGatewayUrl').value)">کپی</button>
+              </div>
+            </div>
+            <div>
+              <label class="field-label">کلید API سایت OpenRouter (برای نمایش موجودی و پشتیبان پولی)</label>
+              <input class="input input-ltr" id="setOpenRouterKey" type="password" placeholder="sk-or-v1-... (برای تغییر مقدار جدید وارد کنید)" />
+            </div>
+            <div>
+              <label class="field-label">نرخ تقریبی دلار (تومان) برای نمایش کارت موجودی</label>
+              <input class="input input-ltr" id="setUsdToman" type="number" min="1000" step="1000" value="120000" />
+            </div>
+            <div>
+              <label class="field-label">مدت Cooldown سرویس خطادار (ثانیه)</label>
+              <input class="input input-ltr" id="setCooldown" type="number" min="10" step="30" value="300" />
+            </div>
+          </div>
+          <div style="padding: 0 20px 20px; display:flex; gap:10px;">
+            <button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title">کنترل سرور پروکسی</h2>
+              <p class="panel-card-desc">می‌توانید پروکسی را موقتاً متوقف کنید (پنل باز می‌ماند) یا سرور پس‌زمینه را به طور کامل ببندید.</p>
+            </div>
+          </div>
+          <div style="padding: 18px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center;">
+            <button class="btn" onclick="toggleProxy()">تغییر وضعیت فعال / غیرفعال موقت</button>
+            <button class="btn btn-danger" onclick="shutdownServer()">خروج کامل از سرور (Shut down)</button>
+            <span style="font-size:0.78rem; color:var(--muted);">برای راه‌اندازی مجدد بعد از خروج کامل، کافیست دوباره روی <span class="mono">Claude-Panel.bat</span> کلیک کنید.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Model Picker Modal (Sorted Low Power -> High Power) -->
+  <div class="modal-backdrop" id="modelModal">
+    <div class="modal">
+      <div class="modal-head">
+        <div>
+          <strong id="modelModalTitle" style="font-size:1rem;">انتخاب مدل مقصد</strong>
+          <div style="font-size:0.77rem; color:var(--muted);">مرتب‌شده از کم‌قدرت‌ترین به پرقدرت‌ترین — بر اساس جدول مقایسه قیمت (۵ ساعت کار روزانه)</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeModal('modelModal')">بستن ✕</button>
+      </div>
+      <div style="padding: 12px 20px 0;">
+        <input class="input" id="modelSearchInput" placeholder="جستجوی نام یا شناسه مدل..." oninput="renderModelPickerRows()" />
+      </div>
+      <div class="modal-body">
+        <table>
+          <thead>
+            <tr>
+              <th>نام مدل</th>
+              <th>قدرت</th>
+              <th>هزینه ماهانه (۵س/روز)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="modelPickerBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Custom Provider Modal -->
+  <div class="modal-backdrop" id="addProviderModal">
+    <div class="modal" style="max-width: 540px;">
+      <div class="modal-head">
+        <strong>+ افزودن سرویس API دلخواه</strong>
+        <button class="btn btn-sm" onclick="closeModal('addProviderModal')">بستن ✕</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="field-label">نام سرویس</label>
+          <input class="input" id="newProvName" placeholder="مثلاً: Groq یا سایت رایگان جدید" />
+        </div>
+        <div>
+          <label class="field-label">Base URL (تا قبل از /chat/completions یا /messages)</label>
+          <input class="input input-ltr" id="newProvUrl" placeholder="https://api.example.com/v1" />
+        </div>
+        <div>
+          <label class="field-label">شناسه مدل (Model ID)</label>
+          <input class="input input-ltr" id="newProvModel" placeholder="deepseek/deepseek-v4.1-flash" />
+        </div>
+        <div>
+          <label class="field-label">کلید API</label>
+          <input class="input input-ltr" id="newProvKey" type="password" placeholder="کلید API را اینجا وارد کنید" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <label class="field-label">فرمت API</label>
+            <select class="select" id="newProvFormat">
+              <option value="openai">OpenAI Compatible (رایج‌تر)</option>
+              <option value="anthropic">Anthropic Native</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">نوع تعرفه</label>
+            <select class="select" id="newProvFree">
+              <option value="true">رایگان</option>
+              <option value="false">پولی</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">لینک ثبت‌نام (اختیاری)</label>
+          <input class="input input-ltr" id="newProvSignup" placeholder="https://..." />
+        </div>
+        <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+          <button class="btn" onclick="closeModal('addProviderModal')">انصراف</button>
+          <button class="btn btn-primary" onclick="submitAddProvider()">افزودن به صف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let appState = null;
+    let usageData = null;
+    let orKeyData = null;
+    let activeSlotAlias = null;
+    let chartMetric = "requests";
+
+    const CHART_COLORS = ["#0ea5e9", "#22c55e", "#f59e0b", "#a855f7", "#f43f5e", "#14b8a6", "#eab308"];
+
+    const TAB_META = {
+      models: {
+        title: "مدل‌ها و مسیریابی",
+        sub: "انتخاب مدل مقصد برای هر اسلات Claude Desktop (تغییرات بلافاصله اعمال می‌شوند)"
+      },
+      providers: {
+        title: "سرویس‌های رایگان و اولویت‌بندی",
+        sub: "ترتیب استفاده از APIهای رایگان و Fallback خودکار به OpenRouter پولی"
+      },
+      usage: {
+        title: "مصرف و نمودارها",
+        sub: "مشاهده اعتبار باقی‌مانده، درصد صرفه‌جویی رایگان و نمودار مصرف روزانه هر مدل"
+      },
+      settings: {
+        title: "تنظیمات و اتصال",
+        sub: "مدیریت کلید OpenRouter، نرخ دلار و کنترل روشن/خاموش سرور پروکسی"
+      }
+    };
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => el.classList.remove("show"), 2400);
+    }
+
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt);
+      showToast("کپی شد: " + txt);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll(".nav-item").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === "tab-" + tab));
+      document.getElementById("pageTitle").textContent = TAB_META[tab].title;
+      document.getElementById("pageSub").textContent = TAB_META[tab].sub;
+      if (tab === "usage") loadUsage();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+
+    async function apiGet(url) {
+      const r = await fetch(url, { cache: "no-store" });
+      return r.json();
+    }
+
+    async function apiPost(url, data) {
+      const r = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data || {})
+      });
+      return r.json();
+    }
+
+    async function loadState() {
+      appState = await apiGet("/api/panel/state");
+      renderStatus();
+      renderSlots();
+      renderProviders();
+      renderSettings();
+    }
+
+    async function loadUsage() {
+      usageData = await apiGet("/api/panel/usage?days=14");
+      renderUsage();
+    }
+
+    async function refreshOpenRouterBalance(notify = false) {
+      try {
+        orKeyData = await apiGet("/api/panel/openrouter-key");
+        renderBalanceCard();
+        if (usageData) renderUsageKpis();
+        if (notify) showToast(orKeyData.ok ? "موجودی OpenRouter بروزرسانی شد" : "کلید OpenRouter نامعتبر یا تنظیم نشده است");
+      } catch (e) {
+        if (notify) showToast("خطا در ارتباط با OpenRouter");
+      }
+    }
+
+    async function refreshAll(notify = false) {
+      await Promise.all([loadState(), loadUsage(), refreshOpenRouterBalance(false)]);
+      if (notify) showToast("اطلاعات پنل بروزرسانی شد");
+    }
+
+    function renderStatus() {
+      const active = appState.proxy_active;
+      const dot = document.getElementById("sidebarStatusDot");
+      const btnDot = document.getElementById("toggleProxyDot");
+      const btnTxt = document.getElementById("toggleProxyText");
+      const lbl = document.getElementById("sidebarProxyLabel");
+
+      dot.className = "dot " + (active ? "dot-green" : "dot-rose");
+      btnDot.className = "dot " + (active ? "dot-green" : "dot-rose");
+      btnTxt.textContent = active ? "پروکسی فعال است" : "پروکسی متوقف است";
+      lbl.className = "badge " + (active ? "badge-green" : "badge-rose");
+      lbl.textContent = active ? "فعال" : "متوقف";
+
+      document.getElementById("gatewayChip").textContent = appState.gateway_url;
+      document.getElementById("navModelsBadge").textContent = appState.slots.length;
+      const activeFreeCount = appState.providers.filter(p => p.is_free && p.enabled && p.has_key).length;
+      document.getElementById("navProvidersBadge").textContent = activeFreeCount;
+      document.getElementById("sidebarKeyMask").textContent = appState.openrouter_key_masked || "بدون کلید";
+    }
+
+    function renderBalanceCard() {
+      const usdEl = document.getElementById("balanceUsd");
+      const tomEl = document.getElementById("balanceToman");
+      const titleEl = document.getElementById("balanceTitle");
+      const rate = appState?.usd_to_toman || 120000;
+
+      if (!orKeyData || !orKeyData.has_key) {
+        titleEl.textContent = "اعتبار OpenRouter";
+        usdEl.textContent = "—";
+        tomEl.textContent = "کلید در تنظیمات یا Claude وارد شود";
+        return;
+      }
+      if (!orKeyData.ok) {
+        titleEl.textContent = "اعتبار OpenRouter";
+        usdEl.textContent = "خطا";
+        tomEl.textContent = "عدم دریافت از OpenRouter";
+        return;
+      }
+      const d = orKeyData.info?.data || orKeyData.info || {};
+      const hasLimit = typeof d.limit === "number" && d.limit !== null;
+      const remaining = typeof d.limit_remaining === "number" ? d.limit_remaining : (hasLimit ? Math.max(0, d.limit - (d.usage || 0)) : null);
+      const usage = Number(d.usage || 0);
+
+      if (remaining !== null) {
+        titleEl.textContent = "اعتبار باقی‌مانده";
+        usdEl.textContent = "$" + remaining.toFixed(3);
+        tomEl.textContent = Math.round(remaining * rate).toLocaleString("fa-IR") + " تومان • مصرف کل: $" + usage.toFixed(3);
+      } else {
+        titleEl.textContent = "مصرف کل کلید";
+        usdEl.textContent = "$" + usage.toFixed(3);
+        tomEl.textContent = Math.round(usage * rate).toLocaleString("fa-IR") + " تومان (بدون سقف)";
+      }
+    }
+
+    function findCatalogModel(id) {
+      return (appState?.catalog || []).find(m => m.id === id) || null;
+    }
+
+    function renderSlots() {
+      const tbody = document.getElementById("slotsTableBody");
+      tbody.innerHTML = appState.slots.map(s => {
+        const meta = findCatalogModel(s.target);
+        const power = meta ? meta.power : 80;
+        const monthly = meta ? ("$" + meta.monthly_cost.toFixed(meta.monthly_cost < 10 ? 2 : 0) + "/ماه") : "سفارشی";
+        const mCls = !meta ? "badge-muted" : meta.monthly_cost <= 20 ? "badge-green" : meta.monthly_cost <= 100 ? "badge-amber" : "badge-rose";
+
+        return `
+          <tr>
+            <td>
+              <div style="font-weight:700;">${s.label || s.alias}</div>
+              <div style="font-size:0.76rem; color:var(--muted);">${s.role || ""}</div>
+              <div class="mono" style="font-size:0.72rem; color:var(--muted); margin-top:2px;">${s.alias}</div>
+            </td>
+            <td>
+              <div style="font-weight:700;">${meta ? meta.name : s.target}</div>
+              <div class="mono" style="font-size:0.75rem; color:var(--accent-hover);">${s.target}</div>
+            </td>
+            <td>
+              <div class="bar-wrap">
+                <strong class="mono">${meta ? power : "—"}</strong>
+                <div class="bar-track"><div class="bar-fill" style="width:${power}%"></div></div>
+              </div>
+            </td>
+            <td><span class="badge ${mCls} mono">${monthly}</span></td>
+            <td>
+              <button class="btn btn-primary btn-sm" onclick="openModelPicker('${s.alias}', '${(s.label || s.alias).replace(/'/g, "")}')">تغییر مدل</button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openModelPicker(alias, label) {
+      activeSlotAlias = alias;
+      document.getElementById("modelModalTitle").textContent = "انتخاب مدل مقصد برای " + label;
+      document.getElementById("modelSearchInput").value = "";
+      renderModelPickerRows();
+      openModal("modelModal");
+    }
+
+    function renderModelPickerRows() {
+      const q = (document.getElementById("modelSearchInput").value || "").trim().toLowerCase();
+      const slot = appState.slots.find(s => s.alias === activeSlotAlias);
+      const currentTarget = slot ? slot.target : "";
+      const list = (appState.catalog || []).filter(m => {
+        if (!q) return true;
+        return m.name.toLowerCase().includes(q) || m.id.toLowerCase().includes(q) || m.provider.toLowerCase().includes(q);
+      });
+
+      const tbody = document.getElementById("modelPickerBody");
+      tbody.innerHTML = list.map(m => {
+        const isCurrent = m.id === currentTarget;
+        const mCls = m.monthly_cost <= 20 ? "badge-green" : m.monthly_cost <= 100 ? "badge-amber" : "badge-rose";
+        return `
+          <tr style="${isCurrent ? "background: rgba(14,165,233,0.1);" : ""}">
+            <td>
+              <div style="font-weight:700;">${m.name}</div>
+              <div class="mono" style="font-size:0.73rem; color:var(--muted);">${m.id}</div>
+            </td>
+            <td>
+              <div class="bar-wrap">
+                <strong class="mono">${m.power}</strong>
+                <div class="bar-track"><div class="bar-fill" style="width:${m.power}%"></div></div>
+              </div>
+            </td>
+            <td><span class="badge ${mCls} mono">$${m.monthly_cost.toFixed(m.monthly_cost < 10 ? 2 : 0)}/ماه</span></td>
+            <td style="text-align:left;">
+              <button class="btn btn-sm ${isCurrent ? "btn-success" : "btn-primary"}" onclick="selectSlotModel('${m.id}')">
+                ${isCurrent ? "انتخاب‌شده ✓" : "انتخاب"}
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function selectSlotModel(modelId) {
+      await apiPost("/api/panel/slots", { alias: activeSlotAlias, target: modelId });
+      closeModal("modelModal");
+      await loadState();
+      showToast("مدل با موفقیت تغییر کرد: " + modelId);
+    }
+
+    function renderProviders() {
+      const wrap = document.getElementById("providersList");
+      wrap.innerHTML = appState.providers.map((p, idx) => {
+        let statusDot = "dot-muted", statusText = "غیرفعال", statusBadge = "badge-muted";
+        if (p.enabled) {
+          if (!p.has_key) {
+            statusDot = "dot-amber"; statusText = "نیازمند کلید API"; statusBadge = "badge-amber";
+          } else if (p.cooldown_remaining > 0) {
+            statusDot = "dot-amber"; statusText = `Cooldown (${p.cooldown_remaining}s)`; statusBadge = "badge-amber";
+          } else {
+            statusDot = "dot-green"; statusText = "آماده"; statusBadge = "badge-green";
+          }
+        }
+
+        const isOR = p.id === "openrouter";
+        const dlId = "dl_" + p.id;
+        const datalist = (p.suggested_models || []).length
+          ? `<datalist id="${dlId}">${p.suggested_models.map(m => `<option value="${m}">`).join("")}</datalist>`
+          : "";
+
+        return `
+          <div class="provider-card">
+            <div class="provider-top">
+              <div class="provider-title-wrap">
+                <div class="prio-num">#${idx + 1}</div>
+                <div>
+                  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <strong style="font-size:0.96rem;">${p.name}</strong>
+                    <span class="badge ${p.is_free ? "badge-green" : "badge-blue"}">${p.is_free ? "رایگان" : "پولی"}</span>
+                    <span class="badge ${statusBadge}"><span class="dot ${statusDot}"></span> ${statusText}</span>
+                    <span class="badge badge-muted mono">${p.format}</span>
+                  </div>
+                  <div style="font-size:0.78rem; color:var(--muted); margin-top:3px;">${p.note || ""}</div>
+                  ${p.last_error ? `<div style="font-size:0.75rem; color:var(--rose); margin-top:2px;">آخرین خطا: ${p.last_error}</div>` : ""}
+                </div>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                ${p.signup_url ? `<a class="btn btn-sm" href="${p.signup_url}" target="_blank">ثبت‌نام و کلید ↗</a>` : ""}
+                ${p.cooldown_remaining > 0 ? `<button class="btn btn-sm" onclick="resetCooldown('${p.id}')">رفع Cooldown</button>` : ""}
+                <button class="btn btn-icon" onclick="moveProvider('${p.id}', 'up')" ${idx === 0 ? "disabled" : ""} title="افزایش اولویت">▲</button>
+                <button class="btn btn-icon" onclick="moveProvider('${p.id}', 'down')" ${idx === appState.providers.length - 1 ? "disabled" : ""} title="کاهش اولویت">▼</button>
+                <label class="switch" title="فعال/غیرفعال">
+                  <input type="checkbox" ${p.enabled ? "checked" : ""} onchange="toggleProvider('${p.id}', this.checked)" />
+                  <span class="slider"></span>
+                </label>
+                ${!p.builtin ? `<button class="btn btn-danger btn-sm" onclick="deleteProvider('${p.id}')">حذف</button>` : ""}
+              </div>
+            </div>
+
+            <div class="provider-fields">
+              <div>
+                <label class="field-label">کلید API ${p.has_key ? `(ذخیره‌شده: ${p.key_masked})` : "(خالی)"}</label>
+                <input class="input input-ltr" id="pkey_${p.id}" type="password" placeholder="${p.has_key ? "برای تغییر، کلید جدید وارد کنید" : "کلید API را وارد کنید..."}" />
+              </div>
+              ${!isOR ? `
+                <div>
+                  <label class="field-label">مدل پیش‌فرض این سرویس</label>
+                  <input class="input input-ltr" id="pmodel_${p.id}" list="${dlId}" value="${p.model || ""}" />
+                  ${datalist}
+                </div>
+                <div>
+                  <label class="field-label">Base URL</label>
+                  <input class="input input-ltr" id="purl_${p.id}" value="${p.base_url || ""}" />
+                </div>
+              ` : `
+                <div>
+                  <label class="field-label">مدل مقصد</label>
+                  <input class="input" value="خودکار از تب مدل‌ها و مسیریابی" disabled />
+                </div>
+              `}
+              <div style="display:flex; gap:8px;">
+                <button class="btn btn-primary btn-sm" onclick="saveProvider('${p.id}', ${isOR})">ذخیره</button>
+                <button class="btn btn-sm" id="ptestbtn_${p.id}" onclick="testProvider('${p.id}', ${isOR})">تست اتصال و Tool Call</button>
+              </div>
+            </div>
+            <div id="ptestres_${p.id}" style="font-size:0.79rem; display:none;"></div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function toggleProvider(id, enabled) {
+      await apiPost("/api/panel/providers", { action: "update", id, enabled });
+      await loadState();
+      showToast(enabled ? "سرویس فعال شد" : "سرویس غیرفعال شد");
+    }
+
+    async function moveProvider(id, direction) {
+      await apiPost("/api/panel/providers", { action: "move", id, direction });
+      await loadState();
+    }
+
+    async function saveProvider(id, isOR) {
+      const payload = { action: "update", id };
+      const keyVal = document.getElementById("pkey_" + id).value.trim();
+      if (keyVal) payload.api_key = keyVal;
+      if (!isOR) {
+        payload.model = document.getElementById("pmodel_" + id).value.trim();
+        payload.base_url = document.getElementById("purl_" + id).value.trim();
+      }
+      await apiPost("/api/panel/providers", payload);
+      await loadState();
+      if (isOR) refreshOpenRouterBalance(false);
+      showToast("تنظیمات سرویس ذخیره شد");
+    }
+
+    async function testProvider(id, isOR) {
+      const btn = document.getElementById("ptestbtn_" + id);
+      const out = document.getElementById("ptestres_" + id);
+      btn.disabled = true;
+      btn.textContent = "در حال تست...";
+      out.style.display = "block";
+      out.innerHTML = `<span style="color:var(--muted);">در حال ارسال درخواست تست با Tool Call...</span>`;
+
+      const payload = { id };
+      const keyVal = document.getElementById("pkey_" + id).value.trim();
+      if (keyVal) payload.api_key = keyVal;
+      if (!isOR) {
+        payload.model = document.getElementById("pmodel_" + id).value.trim();
+        payload.base_url = document.getElementById("purl_" + id).value.trim();
+      }
+      try {
+        const res = await apiPost("/api/panel/providers/test", payload);
+        const cls = res.ok ? (res.tool_call_supported ? "badge-green" : "badge-amber") : "badge-rose";
+        out.innerHTML = `<span class="badge ${cls}">${res.message} (${res.latency_ms}ms)</span>`;
+      } catch (e) {
+        out.innerHTML = `<span class="badge badge-rose">خطا در اجرای تست</span>`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "تست اتصال و Tool Call";
+      }
+    }
+
+    async function resetCooldown(id) {
+      await apiPost("/api/panel/providers/reset-cooldown", { id });
+      await loadState();
+      showToast("Cooldown سرویس پاک شد");
+    }
+
+    async function deleteProvider(id) {
+      if (!confirm("این سرویس دلخواه حذف شود؟")) return;
+      await apiPost("/api/panel/providers", { action: "delete", id });
+      await loadState();
+      showToast("سرویس حذف شد");
+    }
+
+    function openAddProviderModal() {
+      document.getElementById("newProvName").value = "";
+      document.getElementById("newProvUrl").value = "";
+      document.getElementById("newProvModel").value = "";
+      document.getElementById("newProvKey").value = "";
+      document.getElementById("newProvSignup").value = "";
+      openModal("addProviderModal");
+    }
+
+    async function submitAddProvider() {
+      const res = await apiPost("/api/panel/providers", {
+        action: "add",
+        name: document.getElementById("newProvName").value.trim(),
+        base_url: document.getElementById("newProvUrl").value.trim(),
+        model: document.getElementById("newProvModel").value.trim(),
+        api_key: document.getElementById("newProvKey").value.trim(),
+        format: document.getElementById("newProvFormat").value,
+        is_free: document.getElementById("newProvFree").value === "true",
+        signup_url: document.getElementById("newProvSignup").value.trim(),
+        enabled: true
+      });
+      if (res.error) { showToast(res.error); return; }
+      closeModal("addProviderModal");
+      await loadState();
+      switchTab("providers");
+      showToast("سرویس جدید به صف اولویت اضافه شد");
+    }
+
+    // -------------------- Usage & Charts --------------------
+
+    function setChartMetric(m) {
+      chartMetric = m;
+      renderDailyChart();
+    }
+
+    function renderUsageKpis() {
+      const s = usageData?.summary || {};
+      document.getElementById("kpiTodayReq").textContent = (s.today_requests || 0).toLocaleString("fa-IR") + " درخواست";
+      document.getElementById("kpiTodayCost").textContent = "$" + Number(s.today_cost_usd || 0).toFixed(4) + " تخمینی • " + (s.today_tokens || 0).toLocaleString("en-US") + " توکن";
+      document.getElementById("kpiFreePct").textContent = (s.free_percent || 0) + "%";
+      document.getElementById("kpiFreeSub").textContent = `${s.free_requests || 0} رایگان از ${s.total_requests || 0} کل درخواست`;
+      const totTok = (s.input_tokens || 0) + (s.output_tokens || 0);
+      document.getElementById("kpiTokens").textContent = totTok.toLocaleString("en-US");
+      document.getElementById("kpiTokensSub").textContent = `ورودی: ${(s.input_tokens || 0).toLocaleString("en-US")} • خروجی: ${(s.output_tokens || 0).toLocaleString("en-US")}`;
+
+      const orVal = document.getElementById("kpiOrUsage");
+      const orSub = document.getElementById("kpiOrSub");
+      if (orKeyData && orKeyData.ok) {
+        const d = orKeyData.info?.data || orKeyData.info || {};
+        const usage = Number(d.usage || 0);
+        const daily = d.usage_daily != null ? Number(d.usage_daily) : null;
+        orVal.textContent = "$" + usage.toFixed(4);
+        orSub.textContent = daily !== null ? `مصرف امروز OpenRouter: $${daily.toFixed(4)}` : "مصرف ثبت‌شده روی کلید OpenRouter";
+      } else {
+        orVal.textContent = "$" + Number(s.cost_usd || 0).toFixed(4);
+        orSub.textContent = "تخمینی محلی (کلید OpenRouter متصل نیست)";
+      }
+    }
+
+    function renderUsage() {
+      if (!usageData) return;
+      renderUsageKpis();
+      renderDailyChart();
+
+      const byModelBody = document.getElementById("usageByModelBody");
+      const models = usageData.by_model || [];
+      if (!models.length) {
+        byModelBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:26px;">هنوز درخواستی از طریق پروکسی ثبت نشده است.</td></tr>`;
+      } else {
+        byModelBody.innerHTML = models.map(m => `
+          <tr>
+            <td class="mono" style="font-weight:700;">${m.target_model}</td>
+            <td>${m.provider_name}</td>
+            <td><span class="badge ${m.is_free ? "badge-green" : "badge-blue"}">${m.is_free ? "رایگان" : "پولی"}</span></td>
+            <td class="mono">${m.requests}</td>
+            <td class="mono">${m.input_tokens.toLocaleString("en-US")} / ${m.output_tokens.toLocaleString("en-US")}</td>
+            <td class="mono">${m.is_free ? "$0.0000" : "$" + Number(m.cost_usd).toFixed(4)}</td>
+          </tr>
+        `).join("");
+      }
+
+      const recentBody = document.getElementById("recentRequestsBody");
+      const recent = usageData.recent || [];
+      if (!recent.length) {
+        recentBody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:26px;">هنوز درخواستی ثبت نشده است.</td></tr>`;
+      } else {
+        recentBody.innerHTML = recent.map(r => {
+          const dt = new Date(r.ts * 1000);
+          const tStr = dt.toLocaleTimeString("fa-IR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+          return `
+            <tr>
+              <td class="mono" style="font-size:0.78rem; color:var(--muted);">${r.day.slice(5)} ${tStr}</td>
+              <td class="mono" style="font-size:0.78rem;">${r.target_model}</td>
+              <td>${r.provider_name} <span class="badge ${r.is_free ? "badge-green" : "badge-blue"}" style="margin-right:4px;">${r.is_free ? "رایگان" : "پولی"}</span></td>
+              <td class="mono" style="font-size:0.78rem;">${(r.input_tokens + r.output_tokens).toLocaleString("en-US")}</td>
+              <td class="mono" style="font-size:0.78rem;">${r.is_free ? "$0" : "$" + Number(r.cost_usd).toFixed(4)}</td>
+              <td class="mono" style="font-size:0.78rem; color:var(--muted);">${r.latency_ms}ms</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function renderDailyChart() {
+      ["Req", "Tok", "Cost"].forEach(k => document.getElementById("metric" + k + "Btn").classList.remove("btn-primary"));
+      if (chartMetric === "requests") document.getElementById("metricReqBtn").classList.add("btn-primary");
+      if (chartMetric === "tokens") document.getElementById("metricTokBtn").classList.add("btn-primary");
+      if (chartMetric === "cost_usd") document.getElementById("metricCostBtn").classList.add("btn-primary");
+
+      const daily = usageData?.daily || [];
+      const modelSet = new Set();
+      daily.forEach(d => Object.keys(d.by_model || {}).forEach(m => modelSet.add(m)));
+      const modelNames = Array.from(modelSet);
+      const colorMap = {};
+      modelNames.forEach((m, i) => colorMap[m] = CHART_COLORS[i % CHART_COLORS.length]);
+
+      const totals = daily.map(d => {
+        if (chartMetric === "requests") return d.requests;
+        if (chartMetric === "tokens") return d.total_tokens;
+        return d.cost_usd;
+      });
+      const maxVal = Math.max(...totals, 0.0001);
+
+      const barsEl = document.getElementById("dailyChartBars");
+      barsEl.innerHTML = daily.map(d => {
+        const segs = Object.entries(d.by_model || {}).map(([m, vals]) => {
+          const v = chartMetric === "requests" ? vals.requests : chartMetric === "tokens" ? vals.tokens : vals.cost_usd;
+          const pct = Math.max(0, (v / maxVal) * 100);
+          const tip = `${d.day} | ${m}: ${chartMetric === "cost_usd" ? "$" + v.toFixed(4) : v.toLocaleString("en-US")}`;
+          return `<div class="chart-seg" style="height:${pct}%; background:${colorMap[m]};" title="${tip}"></div>`;
+        }).join("");
+
+        return `
+          <div class="chart-col">
+            <div class="chart-stack" style="height:100%; justify-content:flex-start;">
+              ${segs}
+            </div>
+            <div class="chart-day">${d.day.slice(5)}</div>
+          </div>
+        `;
+      }).join("");
+
+      const legendEl = document.getElementById("dailyChartLegend");
+      legendEl.innerHTML = modelNames.length
+        ? modelNames.map(m => `<span class="legend-item"><span class="legend-swatch" style="background:${colorMap[m]}"></span><span class="mono">${m}</span></span>`).join("")
+        : `<span>با ارسال اولین درخواست از Claude Desktop، نمودار روزانه به‌صورت خودکار پر می‌شود.</span>`;
+    }
+
+    // -------------------- Settings & Server Control --------------------
+
+    function renderSettings() {
+      document.getElementById("setGatewayUrl").value = appState.gateway_url;
+      document.getElementById("setUsdToman").value = appState.usd_to_toman;
+      document.getElementById("setCooldown").value = appState.cooldown_seconds;
+    }
+
+    async function saveSettings() {
+      const payload = {
+        usd_to_toman: Number(document.getElementById("setUsdToman").value || 120000),
+        cooldown_seconds: Number(document.getElementById("setCooldown").value || 300)
+      };
+      const k = document.getElementById("setOpenRouterKey").value.trim();
+      if (k) payload.openrouter_api_key = k;
+      await apiPost("/api/panel/settings", payload);
+      document.getElementById("setOpenRouterKey").value = "";
+      await refreshAll(false);
+      showToast("تنظیمات ذخیره شد");
+    }
+
+    async function toggleProxy() {
+      const res = await apiPost("/api/panel/toggle", {});
+      appState.proxy_active = res.proxy_active;
+      renderStatus();
+      showToast(res.proxy_active ? "پروکسی فعال شد" : "پروکسی موقتاً متوقف شد");
+    }
+
+    async function shutdownServer() {
+      if (!confirm("سرور پروکسی به طور کامل بسته شود؟")) return;
+      try {
+        await apiPost("/api/panel/shutdown", {});
+      } catch (e) {}
+      document.body.innerHTML = `
+        <div style="display:grid; place-items:center; height:100vh; text-align:center; padding:20px;">
+          <div style="background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:28px 34px; max-width:420px;">
+            <h2 style="margin:0 0 8px;">سرور پروکسی متوقف شد</h2>
+            <p style="color:var(--muted); margin:0;">برای روشن کردن دوباره، کافیست روی فایل <span class="mono">Claude-Panel.bat</span> کلیک کنید.</p>
+          </div>
+        </div>
+      `;
+    }
+
+    refreshAll(false);
+
+    // Live auto-refresh without manual page reload (paused when tab is hidden)
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      loadUsage();
+    }, 5000);
+
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      refreshOpenRouterBalance(false);
+    }, 15000);
+
+    setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      const activeEl = document.activeElement;
+      const isTyping = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT" || activeEl.tagName === "TEXTAREA");
+      if (!isTyping) loadState();
+    }, 10000);
+  </script>
+</body>
+</html>

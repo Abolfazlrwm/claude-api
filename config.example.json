@@ -1,0 +1,94 @@
+{
+  "proxy_active": true,
+  "usd_to_toman": 120000,
+  "cooldown_seconds": 300,
+  "openrouter_api_key": "",
+  "slots": [
+    {
+      "alias": "anthropic/claude-haiku-5.5",
+      "keyword": "haiku",
+      "label": "Claude Haiku 5.5",
+      "role": "سریع و اقتصادی",
+      "target": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    {
+      "alias": "anthropic/claude-sonnet-5.5",
+      "keyword": "sonnet",
+      "label": "Claude Sonnet 5.5",
+      "role": "پیش‌فرض کدنویسی و کار روزمره",
+      "target": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    {
+      "alias": "anthropic/claude-opus-5.5",
+      "keyword": "opus",
+      "label": "Claude Opus 5.5",
+      "role": "تحلیل و کارهای سنگین",
+      "target": "deepseek/deepseek-v4.1-flash-1017"
+    }
+  ],
+  "providers": [
+    {
+      "id": "packet_ai",
+      "name": "Packet.ai (Serverless)",
+      "enabled": false,
+      "is_free": true,
+      "format": "openai",
+      "base_url": "https://api.packet.ai/v1",
+      "signup_url": "https://dash.packet.ai/serverless",
+      "api_key": "",
+      "model": "deepseek/deepseek-v4.1-flash",
+      "suggested_models": [
+        "deepseek/deepseek-v4.1-flash",
+        "minimax/minimax-m3.1-flash"
+      ],
+      "note": "رایگان نامحدود تا ۱۶ دسامبر ۲۰۲۶ — مناسب Agent و کدنویسی",
+      "builtin": true
+    },
+    {
+      "id": "experiential_labs",
+      "name": "Experiential Labs",
+      "enabled": false,
+      "is_free": true,
+      "format": "openai",
+      "base_url": "https://platform.experientiallabs.ai/api/v1",
+      "signup_url": "https://platform.experientiallabs.ai/models/deepseek-v4.1-flash-uncensored-fast",
+      "api_key": "",
+      "model": "deepseek-v4.1-flash-uncensored-fast:free",
+      "suggested_models": [
+        "deepseek-v4.1-flash-uncensored-fast:free"
+      ],
+      "note": "کانتکست ۱ میلیون توکنی — پشتیبان رایگان عالی برای Agent",
+      "builtin": true
+    },
+    {
+      "id": "tokenrouter",
+      "name": "TokenRouter",
+      "enabled": false,
+      "is_free": true,
+      "format": "openai",
+      "base_url": "https://api.tokenrouter.com/v1",
+      "signup_url": "https://tokenrouter.com",
+      "api_key": "",
+      "model": "deepseek-4.1",
+      "suggested_models": [
+        "deepseek-4.1"
+      ],
+      "note": "API رایگان DeepSeek 4.1 — قبل از اتکا دکمه تست Tool Call را بزنید",
+      "builtin": true
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter (پشتیبان پولی)",
+      "enabled": true,
+      "is_free": false,
+      "format": "anthropic",
+      "base_url": "https://openrouter.ai/api/v1",
+      "signup_url": "https://openrouter.ai/keys",
+      "api_key": "",
+      "model": "",
+      "suggested_models": [],
+      "note": "پشتیبان اصلی و مطمئن — از مدل انتخابی هر اسلات کلود استفاده می‌کند",
+      "builtin": true
+    }
+  ]
+}
