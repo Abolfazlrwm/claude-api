@@ -2,6 +2,8 @@
 
 # روتر کلود (Claude Router) — پنل مدیریت مدل‌ها و APIهای رایگان و پولی
 
+![نمای پنل وب Claude Router](docs/images/cover-dashboard.png)
+
 پروکسی سبک و بدون نیاز به نصب کتابخانه خارجی (فقط با کتابخانه استاندارد Python 3) همراه با پنل وب مدیریتی فارسی برای اتصال **Claude Desktop** و **Claude Code** به **OpenRouter** و **سرویس‌های رایگان** با قابلیت اولویت‌بندی خودکار (Fallback).
 
 ---
