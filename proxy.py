@@ -711,13 +711,10 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
 
         # Build active candidate chain in priority order
         candidates: list[tuple[dict, str, str]] = []
+        cooldown_candidates: list[tuple[dict, str, str]] = []
         skipped_reasons: list[str] = []
         for p in cfg.get("providers", []):
             if not p.get("enabled"):
-                continue
-            rem = self.runtime.cooldown_remaining(p["id"])
-            if rem > 0:
-                skipped_reasons.append(f"{p['name']} (cooldown {rem}s)")
                 continue
             key = (p.get("api_key") or "").strip()
             if p["id"] == "openrouter" and not key:
@@ -726,7 +723,16 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                 skipped_reasons.append(f"{p['name']} (بدون کلید API)")
                 continue
             target_model = mapped_or_model if p["id"] == "openrouter" else (p.get("model") or mapped_or_model)
+            rem = self.runtime.cooldown_remaining(p["id"])
+            if rem > 0:
+                skipped_reasons.append(f"{p['name']} (cooldown {rem}s)")
+                cooldown_candidates.append((p, key, target_model))
+                continue
             candidates.append((p, key, target_model))
+
+        # Never deadlock if all enabled providers are in cooldown; retry the last fallback (usually OpenRouter).
+        if not candidates and cooldown_candidates:
+            candidates = [cooldown_candidates[-1]]
 
         if not candidates:
             detail = "؛ ".join(skipped_reasons) if skipped_reasons else "هیچ سرویسی فعال نیست."
@@ -778,7 +784,7 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                 # Upstream returned a fallback-eligible error before headers were sent
                 st = outcome["status"]
                 reason = outcome.get("reason", f"HTTP {st}")
-                if st in COOLDOWN_STATUS_CODES:
+                if has_next and st in COOLDOWN_STATUS_CODES:
                     self.runtime.set_cooldown(provider["id"], cooldown_sec, reason)
                 else:
                     self.runtime.set_error(provider["id"], reason)
@@ -786,7 +792,10 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                 last_failure_body = outcome.get("body", b"")
                 last_failure_ct = outcome.get("content_type", "application/json")
             except Exception as exc:
-                self.runtime.set_cooldown(provider["id"], cooldown_sec, str(exc))
+                if has_next:
+                    self.runtime.set_cooldown(provider["id"], cooldown_sec, str(exc))
+                else:
+                    self.runtime.set_error(provider["id"], str(exc))
                 last_failure_status = 502
                 last_failure_body = json.dumps(
                     {"type": "error", "error": {"type": "proxy_error", "message": str(exc)}}
@@ -830,7 +839,7 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
         if beta:
             headers["anthropic-beta"] = beta
 
-        conn, base_path = open_http_connection(provider["base_url"], timeout=120)
+        conn, base_path = open_http_connection(provider["base_url"], timeout=300)
         parsed_in = urlsplit(self.path)
         target_path = f"{base_path}/messages"
         if parsed_in.query:
@@ -929,7 +938,7 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
             "Content-Length": str(len(body_bytes)),
         }
 
-        conn, base_path = open_http_connection(provider["base_url"], timeout=120)
+        conn, base_path = open_http_connection(provider["base_url"], timeout=300)
         try:
             conn.request("POST", f"{base_path}/chat/completions", body=body_bytes, headers=headers)
             resp = conn.getresponse()
