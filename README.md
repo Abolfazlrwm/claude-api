@@ -85,17 +85,25 @@
 
 ## تنظیمات اتصال در Claude Desktop (گام‌به‌گام)
 
-پس از روشن کردن پروکسی، نرم‌افزار **Claude Desktop** را باز کنید و مراحل زیر را انجام دهید:
+پس از روشن کردن پروکسی، نرم‌افزار **Claude Desktop** را باز کنید و مراحل زیر را به ترتیب انجام دهید:
 
-### مرحله ۱: ورود به بخش تنظیمات Developer
+### مرحله ۱: ورود به بخش Troubleshooting (آماده‌سازی منوی Developer)
 
-از منوی همبرگری بالا سمت چپ (`☰`) وارد مسیر `Developer` شده و گزینه **`Configure Third-Party Inference...`** را انتخاب کنید.
+ابتدا از منوی همبرگری بالا سمت چپ (`☰`) به مسیر `Help → Troubleshooting` بروید و مطابق تصویر زیر گزینه مشخص‌شده را فعال کنید (در صورت نیاز می‌توانید از همین منو **`Restart Claude`** را بزنید تا منوی `Developer` نمایش داده شود).
+
+![منوی Help و Troubleshooting در Claude Desktop](docs/images/06-claude-help-troubleshooting.png)
+
+---
+
+### مرحله ۲: ورود به بخش تنظیمات Developer
+
+حالا از منوی همبرگری بالا سمت چپ (`☰`) وارد مسیر `Developer` شده و گزینه **`Configure Third-Party Inference...`** را انتخاب کنید.
 
 ![مسیر Developer در Claude Desktop](docs/images/07-claude-developer-menu.png)
 
 ---
 
-### مرحله ۲: وارد کردن مشخصات Gateway در تب Connection
+### مرحله ۳: وارد کردن مشخصات Gateway در تب Connection
 
 در پنجره بازشده، از ستون سمت چپ روی **`Connection`** کلیک کنید و مقادیر زیر را دقیقاً مطابق تصویر وارد نمایید:
 
@@ -109,7 +117,7 @@
 
 ---
 
-### مرحله ۳: فعال کردن Model discovery و ذخیره تغییرات
+### مرحله ۴: فعال کردن Model discovery و ذخیره تغییرات
 
 همچنان در همان تب **`Connection`** کمی به پایین اسکرول کنید تا به بخش **`MODELS`** برسید:
 
@@ -117,14 +125,6 @@
 - در نهایت روی دکمه **`Apply Changes`** در پایین سمت راست کلیک کنید.
 
 ![فعال کردن Model discovery در Claude Desktop](docs/images/09-claude-model-discovery.png)
-
----
-
-### مرحله ۴ (اختیاری): ری‌استارت کردن Claude Desktop
-
-اگر پس از ذخیره تنظیمات مدل‌ها بلافاصله به‌روز نشدند، از منوی بالا سمت چپ (`☰`) به مسیر `Help → Troubleshooting` بروید و گزینه **`Restart Claude`** را بزنید.
-
-![منوی Troubleshooting و Restart در Claude Desktop](docs/images/06-claude-help-troubleshooting.png)
 
 ---
 
