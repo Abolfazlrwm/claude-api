@@ -665,6 +665,83 @@
       padding: 20px;
     }
 
+    /* GitHub Auto-Update Alarm Banner & Button */
+    @keyframes pulseAmber {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(245, 158, 11, 0); }
+    }
+    .btn-update-alert {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(14, 165, 233, 0.18));
+      border: 1px solid rgba(245, 158, 11, 0.55);
+      color: #fde68a;
+      font-weight: 700;
+      animation: pulseAmber 2.2s infinite;
+    }
+    .btn-update-alert:hover {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.32), rgba(14, 165, 233, 0.28));
+      border-color: var(--amber);
+      color: #fff;
+    }
+    .update-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      background: linear-gradient(90deg, rgba(245, 158, 11, 0.14), rgba(14, 165, 233, 0.12));
+      border: 1px solid rgba(245, 158, 11, 0.42);
+      border-radius: 14px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+    .update-banner.show { display: flex; }
+    .update-banner-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 240px;
+      flex: 1;
+    }
+    .update-alarm-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--amber);
+      margin-top: 6px;
+      flex-shrink: 0;
+      animation: pulseAmber 1.8s infinite;
+    }
+    .update-banner-title {
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: #fef3c7;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .update-banner-sub {
+      font-size: 0.8rem;
+      color: #cbd5e1;
+      margin-top: 3px;
+    }
+    .update-commits-list {
+      margin: 6px 0 0;
+      padding: 0 16px 0 0;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+    .update-commits-list li { margin-bottom: 2px; }
+    .update-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
     @media (max-width: 860px) {
       .app-shell { flex-direction: column; }
       .sidebar { width: 100%; height: auto; position: static; border-left: none; border-bottom: 1px solid var(--border); }
@@ -746,12 +823,32 @@
           <p class="page-sub" id="pageSub">انتخاب مدل مقصد برای هر اسلات Claude Desktop (تغییرات بدون نیاز به ری‌استارت اعمال می‌شوند)</p>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-update-alert" id="topbarUpdateBtn" onclick="applyGitHubUpdate()" title="دریافت و نصب آخرین نسخه از GitHub">
+            <span>🔔</span>
+            <span id="topbarUpdateText">آپدیت جدید</span>
+          </button>
           <button class="btn" onclick="refreshAll(true)">↻ بروزرسانی</button>
           <button class="btn" id="toggleProxyBtn" onclick="toggleProxy()">
             <span class="dot dot-green" id="toggleProxyDot"></span>
             <span id="toggleProxyText">پروکسی فعال است</span>
           </button>
           <button class="btn btn-primary" onclick="openAddProviderModal()">+ افزودن سرویس دلخواه</button>
+        </div>
+      </div>
+
+      <!-- GitHub Update Alarm Banner -->
+      <div class="update-banner" id="updateBanner">
+        <div class="update-banner-left">
+          <span class="update-alarm-dot"></span>
+          <div>
+            <div class="update-banner-title" id="updateBannerTitle">آپدیت جدید در گیت‌هاب منتشر شده است!</div>
+            <div class="update-banner-sub" id="updateBannerSub">تنظیمات کلید API و تاریخچه مصرف شما کاملاً حفظ می‌شوند.</div>
+            <ul class="update-commits-list" id="updateCommitsList"></ul>
+          </div>
+        </div>
+        <div class="update-banner-actions">
+          <button class="btn btn-primary" id="bannerUpdateApplyBtn" onclick="applyGitHubUpdate()">⬇ نصب آپدیت و ری‌استارت</button>
+          <button class="btn btn-sm" onclick="dismissUpdateBanner()" title="بستن موقت">✕</button>
         </div>
       </div>
 
@@ -924,6 +1021,25 @@
           </div>
           <div style="padding: 0 20px 20px; display:flex; gap:10px;">
             <button class="btn btn-primary" onclick="saveSettings()">ذخیره تنظیمات</button>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-card-header">
+            <div>
+              <h2 class="panel-card-title">بروزرسانی خودکار از GitHub</h2>
+              <p class="panel-card-desc">پنل به صورت خودکار مخزن گیت‌هاب را بررسی می‌کند و در صورت وجود نسخه جدید، آلارم نمایش می‌دهد (فایل تنظیمات و مصرف شما حفظ می‌شود).</p>
+            </div>
+            <span class="badge badge-muted" id="settingsUpdateBadge">در حال بررسی...</span>
+          </div>
+          <div style="padding: 18px 20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between;">
+            <div style="font-size:0.82rem; color:var(--muted);" id="settingsUpdateMeta">
+              نسخه فعلی: <span class="mono" id="settingsLocalSha">—</span>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn" id="checkUpdateBtn" onclick="checkForUpdates(true)">↻ بررسی آپدیت</button>
+              <button class="btn btn-primary" id="settingsApplyUpdateBtn" style="display:none;" onclick="applyGitHubUpdate()">⬇ دانلود و نصب آپدیت</button>
+            </div>
           </div>
         </div>
 
@@ -1603,7 +1719,180 @@
       `;
     }
 
+    // -------------------- GitHub Auto-Update --------------------
+
+    let updateInfo = null;
+    let updateDismissed = false;
+    let updateInProgress = false;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderUpdateUI() {
+      const topBtn = document.getElementById("topbarUpdateBtn");
+      const topText = document.getElementById("topbarUpdateText");
+      const banner = document.getElementById("updateBanner");
+      const bannerTitle = document.getElementById("updateBannerTitle");
+      const bannerSub = document.getElementById("updateBannerSub");
+      const commitsList = document.getElementById("updateCommitsList");
+      const badge = document.getElementById("settingsUpdateBadge");
+      const meta = document.getElementById("settingsUpdateMeta");
+      const applyBtn = document.getElementById("settingsApplyUpdateBtn");
+
+      if (!updateInfo) return;
+
+      const localSha = updateInfo.local_sha || "—";
+      const remoteSha = updateInfo.remote_sha || "—";
+      const repoUrl = updateInfo.repo_url || "";
+      const repoLink = repoUrl
+        ? ` • <a href="${escapeHtml(repoUrl)}" target="_blank" rel="noopener" style="color:var(--accent-hover); text-decoration:none;">GitHub ↗</a>`
+        : "";
+
+      if (!updateInfo.ok) {
+        topBtn.style.display = "none";
+        banner.classList.remove("show");
+        badge.className = "badge badge-amber";
+        badge.textContent = "خطا در بررسی";
+        applyBtn.style.display = "none";
+        meta.innerHTML = `نسخه فعلی: <span class="mono">${escapeHtml(localSha)}</span> • <span style="color:var(--amber);">${escapeHtml(updateInfo.error || "عدم دسترسی به گیت‌هاب")}</span>${repoLink}`;
+        return;
+      }
+
+      if (updateInfo.update_available) {
+        const cnt = updateInfo.behind_count || 1;
+        topText.textContent = `آپدیت جدید (${cnt})`;
+        topBtn.style.display = "inline-flex";
+
+        bannerTitle.innerHTML = `آپدیت جدید در گیت‌هاب موجود است! <span class="badge badge-amber">${cnt} تغییر جدید</span> <span class="mono" style="font-size:0.75rem; color:var(--muted);">${escapeHtml(localSha)} → ${escapeHtml(remoteSha)}</span>`;
+        if (updateInfo.has_local_changes) {
+          bannerSub.textContent = "توجه: تغییرات محلی ثبت‌نشده در فایل‌های کد دارید؛ قبل از آپدیت خودکار آن‌ها را بررسی کنید.";
+        } else {
+          bannerSub.textContent = "با یک کلیک آخرین نسخه دریافت و سرور به‌صورت خودکار ری‌استارت می‌شود (تنظیمات و کلیدهای شما حفظ می‌شوند).";
+        }
+
+        const commits = updateInfo.commits || [];
+        commitsList.innerHTML = commits.slice(0, 4).map(c =>
+          `<li><span class="mono" style="color:var(--accent-hover);">${escapeHtml(c.sha)}</span> — ${escapeHtml(c.message)}${c.date ? ` <span style="opacity:0.7;">(${escapeHtml(c.date)})</span>` : ""}</li>`
+        ).join("");
+
+        if (!updateDismissed) {
+          banner.classList.add("show");
+        }
+
+        badge.className = "badge badge-amber";
+        badge.textContent = `${cnt} آپدیت جدید موجود است`;
+        applyBtn.style.display = "inline-flex";
+        meta.innerHTML = `نسخه فعلی: <span class="mono">${escapeHtml(localSha)}</span> • آخرین نسخه گیت‌هاب: <span class="mono" style="color:var(--amber);">${escapeHtml(remoteSha)}</span>${repoLink}`;
+      } else {
+        topBtn.style.display = "none";
+        banner.classList.remove("show");
+        badge.className = "badge badge-green";
+        badge.textContent = "به‌روز است ✓";
+        applyBtn.style.display = "none";
+        meta.innerHTML = `نسخه فعلی: <span class="mono">${escapeHtml(localSha)}</span> (آخرین نسخه منتشرشده در گیت‌هاب)${repoLink}`;
+      }
+    }
+
+    function dismissUpdateBanner() {
+      updateDismissed = true;
+      document.getElementById("updateBanner").classList.remove("show");
+    }
+
+    async function checkForUpdates(force = false) {
+      const btn = document.getElementById("checkUpdateBtn");
+      if (btn && force) {
+        btn.disabled = true;
+        btn.textContent = "در حال بررسی...";
+      }
+      try {
+        const res = await fetch("/api/panel/update-status" + (force ? "?force=1" : ""));
+        updateInfo = await res.json();
+        if (force && updateInfo.update_available) updateDismissed = false;
+        renderUpdateUI();
+        if (force) {
+          if (!updateInfo.ok) {
+            showToast(updateInfo.error || "خطا در بررسی آپدیت");
+          } else if (updateInfo.update_available) {
+            showToast(`آپدیت جدید (${updateInfo.behind_count || 1} تغییر) پیدا شد!`);
+          } else {
+            showToast("برنامه کاملاً به‌روز است ✓");
+          }
+        }
+      } catch (e) {
+        if (force) showToast("خطا در ارتباط با سرور برای بررسی آپدیت");
+      } finally {
+        if (btn && force) {
+          btn.disabled = false;
+          btn.textContent = "↻ بررسی آپدیت";
+        }
+      }
+    }
+
+    async function waitForServerRestart() {
+      const start = Date.now();
+      await new Promise(r => setTimeout(r, 1200));
+      while (Date.now() - start < 20000) {
+        try {
+          const r = await fetch("/health", { cache: "no-store" });
+          if (r.ok) {
+            showToast("آپدیت با موفقیت نصب شد! در حال بارگذاری مجدد...");
+            setTimeout(() => location.reload(), 500);
+            return;
+          }
+        } catch (e) {}
+        await new Promise(r => setTimeout(r, 600));
+      }
+      updateInProgress = false;
+      showToast("سرور هنوز بالا نیامده است؛ لطفاً صفحه را رفرش کنید یا Claude-Panel.bat را باز کنید.");
+    }
+
+    async function applyGitHubUpdate() {
+      if (updateInProgress) return;
+      if (!confirm("آخرین آپدیت از GitHub دریافت و سرور به‌صورت خودکار ری‌استارت شود؟\n(کلیدهای API و تاریخچه مصرف شما حفظ می‌شوند)")) {
+        return;
+      }
+      updateInProgress = true;
+      const btns = [
+        document.getElementById("topbarUpdateBtn"),
+        document.getElementById("bannerUpdateApplyBtn"),
+        document.getElementById("settingsApplyUpdateBtn")
+      ].filter(Boolean);
+      btns.forEach(b => {
+        b.disabled = true;
+        b.dataset.origText = b.textContent;
+        b.textContent = "⏳ در حال آپدیت...";
+      });
+      showToast("در حال دریافت آپدیت از GitHub...");
+
+      try {
+        const resp = await fetch("/api/panel/update-apply", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}"
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          throw new Error(data.error || "خطا در نصب آپدیت");
+        }
+        showToast(data.message || "آپدیت انجام شد؛ در حال راه‌اندازی مجدد...");
+        await waitForServerRestart();
+      } catch (err) {
+        updateInProgress = false;
+        btns.forEach(b => {
+          b.disabled = false;
+          if (b.dataset.origText) b.textContent = b.dataset.origText;
+        });
+        alert("آپدیت انجام نشد:\n" + (err?.message || err));
+      }
+    }
+
     refreshAll(false);
+    checkForUpdates(false);
 
     // Live auto-refresh without manual page reload (paused when tab is hidden)
     setInterval(() => {
@@ -1622,6 +1911,12 @@
       const isTyping = activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "SELECT" || activeEl.tagName === "TEXTAREA");
       if (!isTyping) loadState();
     }, 10000);
+
+    // Periodically check GitHub for updates every 15 minutes
+    setInterval(() => {
+      if (document.visibilityState !== "visible" || updateInProgress) return;
+      checkForUpdates(false);
+    }, 900000);
   </script>
 </body>
 </html>

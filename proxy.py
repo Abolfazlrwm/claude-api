@@ -8,6 +8,7 @@ from __future__ import annotations
 import http.client
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -24,6 +25,7 @@ from converter import (
     stream_openai_to_anthropic,
 )
 from storage import ConfigStore, UsageStore
+from updater import apply_update, check_for_updates
 
 BASE_DIR = Path(__file__).resolve().parent
 DASHBOARD_PATH = BASE_DIR / "dashboard.html"
@@ -452,6 +454,12 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": status == 200, "status": status, "has_key": bool(key), "key_masked": mask_key(key), "info": info})
             return
 
+        if clean_path == "/api/panel/update-status":
+            qs = parse_qs(parsed.query)
+            force = (qs.get("force") or ["0"])[0] in ("1", "true", "yes")
+            self._send_json(200, check_for_updates(force=force))
+            return
+
         self.runtime.log_event("GET", clean_path, 404, "unknown GET path")
         self._send_json(404, {"error": f"Unknown GET path: {clean_path}"})
 
@@ -574,6 +582,13 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True})
             return
 
+        if clean_path == "/api/panel/update-apply":
+            res = apply_update()
+            self._send_json(200 if res.get("ok") else 400, res)
+            if res.get("ok") and res.get("restarting"):
+                threading.Thread(target=self._delayed_restart, daemon=True).start()
+            return
+
         if clean_path == "/api/panel/shutdown":
             self._send_json(200, {"ok": True, "message": "Server shutting down..."})
             threading.Thread(target=self._delayed_shutdown, daemon=True).start()
@@ -585,6 +600,24 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
     def _delayed_shutdown(self) -> None:
         time.sleep(0.25)
         self.server.shutdown()
+
+    def _delayed_restart(self) -> None:
+        time.sleep(0.35)
+        try:
+            self.server.shutdown()
+            self.server.server_close()
+        except Exception:
+            pass
+        popen_kwargs: dict = {"cwd": str(BASE_DIR), "close_fds": True}
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = (
+                getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+                | getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+            )
+        try:
+            subprocess.Popen([sys.executable, str(BASE_DIR / "proxy.py")], **popen_kwargs)
+        finally:
+            os._exit(0)
 
     def _handle_providers_mutation(self) -> None:
         body = self._read_json_body()
@@ -1027,7 +1060,16 @@ def create_server(
 
 
 if __name__ == "__main__":
-    srv = create_server(HOST, PORT)
+    srv = None
+    for attempt in range(15):
+        try:
+            srv = create_server(HOST, PORT)
+            break
+        except OSError:
+            if attempt == 14:
+                raise
+            time.sleep(0.25)
+    assert srv is not None
     if sys.stdout is not None:
         print(f"Claude Router listening on http://{HOST}:{PORT}", flush=True)
     try:
