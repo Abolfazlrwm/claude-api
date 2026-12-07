@@ -38,9 +38,21 @@
 
 ### مرحله ۱: نصب پایتون (در صورت نداشتن Python روی سیستم)
 
-اگر روی ویندوز خود پایتون نصب ندارید، فایل نصاب `python-3.14.10-amd64.exe` داخل همین ریپازیتوری قرار داده شده است. کافی است روی آن دابل‌کلیک کنید و نصب را انجام دهید (هنگام نصب حتماً تیک گزینه `Add python.exe to PATH` را فعال کنید).
+اگر روی ویندوز خود پایتون نصب ندارید، فایل نصاب `python-3.14.10-amd64.exe` داخل همین ریپازیتوری قرار داده شده است. روی آن دابل‌کلیک کنید و مراحل نصب را دقیقاً مطابق تصاویر زیر انجام دهید:
 
-![نصب پایتون](docs/images/01-install-python.png)
+![اجرای نصاب پایتون](docs/images/01-install-python.png)
+
+1. در صفحه اول نصاب، روی گزینه **`Customize installation`** کلیک کنید:
+
+![انتخاب Customize installation](docs/images/01b-python-customize.jpg)
+
+2. در صفحه **`Optional Features`**، بدون نیاز به تغییر تیک‌ها، روی دکمه **`Next`** کلیک کنید:
+
+![صفحه Optional Features در نصب پایتون](docs/images/01c-python-optional-features.jpg)
+
+3. در صفحه **`Advanced Options`**، حتماً تیک گزینه **`Add Python to environment variables`** (شماره ۱) را فعال کنید و سپس روی دکمه **`Install`** (شماره ۲) بزنید و صبر کنید تا نصب کامل شود:
+
+![فعال کردن Add Python to environment variables و نصب](docs/images/01d-python-advanced-options.jpg)
 
 ---
 
