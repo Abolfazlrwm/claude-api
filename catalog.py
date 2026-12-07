@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-# 5 hours/day * 30 days = 150 hours/month; ~500K input + ~25K output tokens per hour
-MONTHLY_INPUT_MILLIONS = 75.0
-MONTHLY_OUTPUT_MILLIONS = 3.75
+# Realistic Claude Desktop agentic usage (5h/day * 30d = 150h/mo):
+# ~300M raw input with ~90% Prompt Caching (~60M effective input) + ~18M output (including Thinking & Tool Calls)
+MONTHLY_INPUT_MILLIONS = 60.0
+MONTHLY_OUTPUT_MILLIONS = 18.0
 
 RAW_MODELS = [
     {"name": "Qwen3.7 Flash", "id": "qwen/qwen3.7-flash", "provider": "Alibaba Qwen", "region": "CN", "power": 70, "in_price": 0.03, "out_price": 0.13},
@@ -77,14 +78,14 @@ DEFAULT_SLOTS = [
         "keyword": "sonnet",
         "label": "Claude Sonnet 5.5",
         "role": "پیش‌فرض کدنویسی و کار روزمره",
-        "target": "qwen/qwen3-coder-next",
+        "target": "deepseek/deepseek-v4.1-flash",
     },
     {
         "alias": "anthropic/claude-opus-5.5",
         "keyword": "opus",
         "label": "Claude Opus 5.5",
         "role": "تحلیل و کارهای سنگین",
-        "target": "anthropic/claude-opus-5.5",
+        "target": "deepseek/deepseek-v4-pro",
     },
 ]
 

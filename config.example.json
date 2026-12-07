@@ -16,14 +16,14 @@
       "keyword": "sonnet",
       "label": "Claude Sonnet 5.5",
       "role": "پیش‌فرض کدنویسی و کار روزمره",
-      "target": "deepseek/deepseek-v4.1-flash-1017"
+      "target": "deepseek/deepseek-v4.1-flash"
     },
     {
       "alias": "anthropic/claude-opus-5.5",
       "keyword": "opus",
       "label": "Claude Opus 5.5",
       "role": "تحلیل و کارهای سنگین",
-      "target": "deepseek/deepseek-v4.1-flash-1017"
+      "target": "deepseek/deepseek-v4-pro"
     }
   ],
   "providers": [
