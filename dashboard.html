@@ -1282,11 +1282,25 @@
       const usage = Number(d.usage || 0);
 
       if (remaining !== null) {
-        titleEl.textContent = "اعتبار باقی‌مانده";
-        usdEl.textContent = "$" + remaining.toFixed(3);
-        tomEl.textContent = Math.round(remaining * rate).toLocaleString("fa-IR") + " تومان • مصرف کل: $" + usage.toFixed(3);
+        if (remaining <= 0.001) {
+          titleEl.textContent = "اعتبار تمام شده!";
+          usdEl.style.color = "var(--rose)";
+          usdEl.textContent = "$" + remaining.toFixed(3);
+          tomEl.textContent = "نیازمند شارژ OpenRouter • مصرف کل: $" + usage.toFixed(3);
+        } else if (remaining < 0.2) {
+          titleEl.textContent = "اعتبار باقی‌مانده (کم)";
+          usdEl.style.color = "var(--amber)";
+          usdEl.textContent = "$" + remaining.toFixed(3);
+          tomEl.textContent = Math.round(remaining * rate).toLocaleString("fa-IR") + " تومان • مصرف کل: $" + usage.toFixed(3);
+        } else {
+          titleEl.textContent = "اعتبار باقی‌مانده";
+          usdEl.style.color = "";
+          usdEl.textContent = "$" + remaining.toFixed(3);
+          tomEl.textContent = Math.round(remaining * rate).toLocaleString("fa-IR") + " تومان • مصرف کل: $" + usage.toFixed(3);
+        }
       } else {
         titleEl.textContent = "مصرف کل کلید";
+        usdEl.style.color = "";
         usdEl.textContent = "$" + usage.toFixed(3);
         tomEl.textContent = Math.round(usage * rate).toLocaleString("fa-IR") + " تومان (بدون سقف)";
       }

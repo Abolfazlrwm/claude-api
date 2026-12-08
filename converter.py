@@ -396,12 +396,30 @@ def stream_openai_to_anthropic(
 
 
 class AnthropicSSEUsageTracker:
-    """Extracts input_tokens and output_tokens incrementally from passthrough Anthropic SSE chunks."""
+    """Extracts input, cache_creation, cache_read, and output tokens from passthrough Anthropic SSE chunks."""
 
     def __init__(self) -> None:
         self.input_tokens = 0
+        self.cache_creation_tokens = 0
+        self.cache_read_tokens = 0
         self.output_tokens = 0
         self._buf = ""
+
+    @property
+    def total_input_tokens(self) -> int:
+        return self.input_tokens + self.cache_creation_tokens + self.cache_read_tokens
+
+    def _consume_usage(self, usage: dict) -> None:
+        if not isinstance(usage, dict):
+            return
+        if usage.get("input_tokens") is not None:
+            self.input_tokens = max(self.input_tokens, int(usage["input_tokens"]))
+        if usage.get("cache_creation_input_tokens") is not None:
+            self.cache_creation_tokens = max(self.cache_creation_tokens, int(usage["cache_creation_input_tokens"]))
+        if usage.get("cache_read_input_tokens") is not None:
+            self.cache_read_tokens = max(self.cache_read_tokens, int(usage["cache_read_input_tokens"]))
+        if usage.get("output_tokens") is not None:
+            self.output_tokens = max(self.output_tokens, int(usage["output_tokens"]))
 
     def feed(self, chunk: bytes) -> None:
         self._buf += chunk.decode("utf-8", errors="ignore")
@@ -421,12 +439,6 @@ class AnthropicSSEUsageTracker:
                 continue
             ev_type = ev.get("type")
             if ev_type == "message_start":
-                usage = (ev.get("message") or {}).get("usage") or {}
-                if usage.get("input_tokens"):
-                    self.input_tokens = int(usage["input_tokens"])
+                self._consume_usage((ev.get("message") or {}).get("usage") or {})
             elif ev_type == "message_delta":
-                usage = ev.get("usage") or {}
-                if usage.get("output_tokens"):
-                    self.output_tokens = int(usage["output_tokens"])
-                if usage.get("input_tokens"):
-                    self.input_tokens = int(usage["input_tokens"])
+                self._consume_usage(ev.get("usage") or {})

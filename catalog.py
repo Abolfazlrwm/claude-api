@@ -14,7 +14,7 @@ RAW_MODELS = [
     {"name": "Claude Haiku 5.5", "id": "anthropic/claude-haiku-5.5", "provider": "Anthropic", "region": "US", "power": 75, "in_price": 0.10, "out_price": 0.50},
     {"name": "MiniMax M3.1 Flash", "id": "minimax/minimax-m3.1-flash", "provider": "MiniMax", "region": "CN", "power": 75, "in_price": 0.07, "out_price": 0.30},
     {"name": "GPT-6 Luna", "id": "openai/gpt-6-luna", "provider": "OpenAI", "region": "US", "power": 76, "in_price": 0.10, "out_price": 0.50},
-    {"name": "DeepSeek V4.1 Flash", "id": "deepseek/deepseek-v4.1-flash", "provider": "DeepSeek", "region": "CN", "power": 78, "in_price": 0.05, "out_price": 0.48},
+    {"name": "DeepSeek V4.1 Flash", "id": "deepseek/deepseek-v4.1-flash", "provider": "DeepSeek", "region": "CN", "power": 78, "in_price": 0.12, "out_price": 0.50},
     {"name": "GLM 5.3", "id": "z-ai/glm-5.3", "provider": "Zhipu AI", "region": "CN", "power": 80, "in_price": 0.07, "out_price": 1.40},
     {"name": "Qwen3 Coder Next", "id": "qwen/qwen3-coder-next", "provider": "Alibaba Qwen", "region": "CN", "power": 81, "in_price": 0.12, "out_price": 0.80},
     {"name": "MiniMax M3", "id": "minimax/minimax-m3", "provider": "MiniMax", "region": "CN", "power": 84, "in_price": 0.30, "out_price": 1.20},
@@ -48,7 +48,14 @@ def get_catalog_models() -> list[dict]:
 MODELS_BY_ID = {m["id"]: m for m in get_catalog_models()}
 
 
-def estimate_cost_usd(model_id: str, input_tokens: int, output_tokens: int, is_free: bool = False) -> float:
+def estimate_cost_usd(
+    model_id: str,
+    input_tokens: int,
+    output_tokens: int,
+    is_free: bool = False,
+    cache_creation_tokens: int = 0,
+    cache_read_tokens: int = 0,
+) -> float:
     if is_free:
         return 0.0
     info = MODELS_BY_ID.get(model_id)
@@ -61,7 +68,9 @@ def estimate_cost_usd(model_id: str, input_tokens: int, output_tokens: int, is_f
                 break
     if not info:
         return 0.0
-    cost = (input_tokens / 1_000_000.0) * info["in_price"] + (output_tokens / 1_000_000.0) * info["out_price"]
+    # Uncached input at 1.0x, cache writes at ~1.0x, cache reads at ~0.1x of input price
+    effective_in = input_tokens + cache_creation_tokens + (cache_read_tokens * 0.1)
+    cost = (effective_in / 1_000_000.0) * info["in_price"] + (output_tokens / 1_000_000.0) * info["out_price"]
     return round(cost, 6)
 
 

@@ -892,6 +892,30 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                     "reason": f"HTTP {resp.status}",
                 }
 
+            # Translate HTTP 402 (out of credits) to HTTP 400 with a clear Persian+English message
+            # so Claude Desktop does not mislabel it as "Credentials rejected" or retry 10 times.
+            if resp.status == 402:
+                err_raw = resp.read().decode("utf-8", errors="replace")
+                detail = err_raw[:240].replace("\n", " ")
+                self.runtime.set_error(provider["id"], f"اتمام اعتبار (HTTP 402): {detail}")
+                self.runtime.log_event("POST", self.path, 402, f"insufficient credits on {provider['id']}")
+                self._send_json(
+                    400,
+                    {
+                        "type": "error",
+                        "error": {
+                            "type": "invalid_request_error",
+                            "message": (
+                                "اعتبار (شارژ) حساب OpenRouter شما به پایان رسیده یا برای این درخواست کافی نیست "
+                                "(Insufficient OpenRouter credits / HTTP 402). "
+                                "لطفاً در پنل http://127.0.0.1:8787 موجودی را بررسی و حساب را شارژ کنید "
+                                "یا یک سرویس رایگان فعال نمایید."
+                            ),
+                        },
+                    },
+                )
+                return {"handled": True}
+
             self.send_response(resp.status, resp.reason)
             for k, v in resp.getheaders():
                 if k.lower() not in HOP_BY_HOP_HEADERS:
@@ -900,21 +924,54 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
             content_type = resp.getheader("Content-Type", "")
             is_stream = "text/event-stream" in content_type.lower()
             in_tok = 0
+            cache_create_tok = 0
+            cache_read_tok = 0
             out_tok = 0
+            stream_interrupted = False
 
             if is_stream:
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Connection", "close")
                 self.end_headers()
                 tracker = AnthropicSSEUsageTracker()
-                while True:
-                    chunk = resp.read1(4096)
-                    if not chunk:
-                        break
-                    tracker.feed(chunk)
-                    self.wfile.write(chunk)
-                    self.wfile.flush()
-                in_tok, out_tok = tracker.input_tokens, tracker.output_tokens
+                try:
+                    while True:
+                        chunk = resp.read1(4096)
+                        if not chunk:
+                            break
+                        tracker.feed(chunk)
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    stream_interrupted = True
+                    self.runtime.log_event("POST", self.path, 499, f"client disconnected mid-stream ({provider['id']})")
+                except Exception as exc:
+                    stream_interrupted = True
+                    self.runtime.set_error(provider["id"], f"قطع استریم: {exc}")
+                    self.runtime.log_event("POST", self.path, 504, f"mid-stream error: {exc}")
+                    try:
+                        err_ev = (
+                            "event: error\ndata: "
+                            + json.dumps(
+                                {
+                                    "type": "error",
+                                    "error": {
+                                        "type": "api_error",
+                                        "message": f"اتصال در میانه پاسخ قطع شد ({exc}).",
+                                    },
+                                },
+                                ensure_ascii=False,
+                            )
+                            + "\n\n"
+                        ).encode("utf-8")
+                        self.wfile.write(err_ev)
+                        self.wfile.flush()
+                    except Exception:
+                        pass
+                in_tok = tracker.input_tokens
+                cache_create_tok = tracker.cache_creation_tokens
+                cache_read_tok = tracker.cache_read_tokens
+                out_tok = tracker.output_tokens
             else:
                 data = resp.read()
                 self.send_header("Content-Length", str(len(data)))
@@ -926,24 +983,35 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                         parsed_resp = json.loads(data.decode("utf-8"))
                         usage = parsed_resp.get("usage") or {}
                         in_tok = int(usage.get("input_tokens") or 0)
+                        cache_create_tok = int(usage.get("cache_creation_input_tokens") or 0)
+                        cache_read_tok = int(usage.get("cache_read_input_tokens") or 0)
                         out_tok = int(usage.get("output_tokens") or 0)
                     except Exception:
                         pass
 
             latency_ms = int((time.time() - t0) * 1000)
-            if resp.status < 400:
-                self.runtime.mark_success(provider["id"])
-                cost = estimate_cost_usd(target_model, in_tok, out_tok, is_free=bool(provider.get("is_free")))
+            total_in_tok = in_tok + cache_create_tok + cache_read_tok
+            if resp.status < 400 and (not stream_interrupted or total_in_tok > 0 or out_tok > 0):
+                if not stream_interrupted:
+                    self.runtime.mark_success(provider["id"])
+                cost = estimate_cost_usd(
+                    target_model,
+                    in_tok,
+                    out_tok,
+                    is_free=bool(provider.get("is_free")),
+                    cache_creation_tokens=cache_create_tok,
+                    cache_read_tokens=cache_read_tok,
+                )
                 self.usage_store.record(
                     slot_model=slot_alias,
                     target_model=target_model,
                     provider_id=provider["id"],
                     provider_name=provider["name"],
                     is_free=bool(provider.get("is_free")),
-                    input_tokens=in_tok,
+                    input_tokens=total_in_tok,
                     output_tokens=out_tok,
                     cost_usd=cost,
-                    status_code=resp.status,
+                    status_code=206 if stream_interrupted else resp.status,
                     latency_ms=latency_ms,
                 )
             return {"handled": True}
@@ -986,6 +1054,27 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                     "reason": f"HTTP {resp.status}",
                 }
 
+            if resp.status == 402:
+                err_raw = resp.read().decode("utf-8", errors="replace")
+                detail = err_raw[:240].replace("\n", " ")
+                self.runtime.set_error(provider["id"], f"اتمام اعتبار (HTTP 402): {detail}")
+                self.runtime.log_event("POST", self.path, 402, f"insufficient credits on {provider['id']}")
+                self._send_json(
+                    400,
+                    {
+                        "type": "error",
+                        "error": {
+                            "type": "invalid_request_error",
+                            "message": (
+                                f"اعتبار (شارژ) سرویس {provider['name']} به پایان رسیده یا برای این درخواست کافی نیست "
+                                "(Insufficient credits / HTTP 402). "
+                                "لطفاً پنل http://127.0.0.1:8787 را بررسی کنید."
+                            ),
+                        },
+                    },
+                )
+                return {"handled": True}
+
             if resp.status >= 400:
                 err_raw = resp.read().decode("utf-8", errors="replace")
                 err_json = json.dumps(
@@ -1001,6 +1090,7 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
             is_stream = bool(oa_payload.get("stream"))
             in_tok = 0
             out_tok = 0
+            stream_interrupted = False
 
             if is_stream:
                 self.send_response(200)
@@ -1013,7 +1103,34 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                     self.wfile.write(chunk)
                     self.wfile.flush()
 
-                in_tok, out_tok = stream_openai_to_anthropic(resp, requested_model, _write)
+                try:
+                    in_tok, out_tok = stream_openai_to_anthropic(resp, requested_model, _write)
+                except (BrokenPipeError, ConnectionResetError):
+                    stream_interrupted = True
+                    self.runtime.log_event("POST", self.path, 499, f"client disconnected mid-stream ({provider['id']})")
+                except Exception as exc:
+                    stream_interrupted = True
+                    self.runtime.set_error(provider["id"], f"قطع استریم: {exc}")
+                    self.runtime.log_event("POST", self.path, 504, f"mid-stream error: {exc}")
+                    try:
+                        err_ev = (
+                            "event: error\ndata: "
+                            + json.dumps(
+                                {
+                                    "type": "error",
+                                    "error": {
+                                        "type": "api_error",
+                                        "message": f"اتصال در میانه پاسخ قطع شد ({exc}).",
+                                    },
+                                },
+                                ensure_ascii=False,
+                            )
+                            + "\n\n"
+                        ).encode("utf-8")
+                        self.wfile.write(err_ev)
+                        self.wfile.flush()
+                    except Exception:
+                        pass
             else:
                 raw_resp = resp.read().decode("utf-8", errors="replace")
                 oa_json = json.loads(raw_resp)
@@ -1026,20 +1143,22 @@ class ClaudeRouterHandler(BaseHTTPRequestHandler):
                 self.wfile.write(out_bytes)
 
             latency_ms = int((time.time() - t0) * 1000)
-            self.runtime.mark_success(provider["id"])
-            cost = estimate_cost_usd(target_model, in_tok, out_tok, is_free=bool(provider.get("is_free")))
-            self.usage_store.record(
-                slot_model=slot_alias,
-                target_model=target_model,
-                provider_id=provider["id"],
-                provider_name=provider["name"],
-                is_free=bool(provider.get("is_free")),
-                input_tokens=in_tok,
-                output_tokens=out_tok,
-                cost_usd=cost,
-                status_code=200,
-                latency_ms=latency_ms,
-            )
+            if not stream_interrupted or in_tok > 0 or out_tok > 0:
+                if not stream_interrupted:
+                    self.runtime.mark_success(provider["id"])
+                cost = estimate_cost_usd(target_model, in_tok, out_tok, is_free=bool(provider.get("is_free")))
+                self.usage_store.record(
+                    slot_model=slot_alias,
+                    target_model=target_model,
+                    provider_id=provider["id"],
+                    provider_name=provider["name"],
+                    is_free=bool(provider.get("is_free")),
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    cost_usd=cost,
+                    status_code=206 if stream_interrupted else 200,
+                    latency_ms=latency_ms,
+                )
             return {"handled": True}
         finally:
             conn.close()
