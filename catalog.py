@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 # Realistic Claude Desktop agentic usage (5h/day * 30d = 150h/mo):
 # ~300M raw input with ~90% Prompt Caching (~60M effective input) + ~18M output (including Thinking & Tool Calls)
 MONTHLY_INPUT_MILLIONS = 60.0
@@ -33,14 +35,21 @@ RAW_MODELS = [
 ]
 
 
-def get_catalog_models() -> list[dict]:
-    """Return models sorted from lowest power to highest power, with 5h/day monthly cost."""
+def get_catalog_models(
+    *, input_millions: float = MONTHLY_INPUT_MILLIONS,
+    output_millions: float = MONTHLY_OUTPUT_MILLIONS,
+) -> list[dict]:
+    """Return models in the panel's usual order with estimated monthly USD costs."""
+    if not all(math.isfinite(v) and v >= 0 for v in (input_millions, output_millions)):
+        raise ValueError("token volumes must be finite and non-negative")
     result = []
     for m in sorted(RAW_MODELS, key=lambda x: (x["power"], x["in_price"])):
         monthly = round(
-            MONTHLY_INPUT_MILLIONS * m["in_price"] + MONTHLY_OUTPUT_MILLIONS * m["out_price"],
+            input_millions * m["in_price"] + output_millions * m["out_price"],
             2,
         )
+        if not math.isfinite(monthly):
+            raise ValueError("token volumes are too large to estimate")
         result.append({**m, "monthly_cost": monthly})
     return result
 
@@ -157,3 +166,36 @@ DEFAULT_PROVIDERS = [
         "builtin": True,
     },
 ]
+
+
+def main() -> None:
+    """Compare catalogue prices offline; do not load or modify router settings."""
+    import argparse
+    import json
+
+    parser = argparse.ArgumentParser(description="Compare model costs using the built-in price catalogue.")
+    parser.add_argument("--input-millions", type=float, default=MONTHLY_INPUT_MILLIONS,
+                        help="effective input tokens per month, in millions")
+    parser.add_argument("--output-millions", type=float, default=MONTHLY_OUTPUT_MILLIONS,
+                        help="output tokens per month, in millions")
+    parser.add_argument("--budget", type=float, help="maximum estimated monthly cost in USD (inclusive)")
+    args = parser.parse_args()
+    if args.budget is not None and (not math.isfinite(args.budget) or args.budget < 0):
+        parser.error("budget must be finite and non-negative")
+    try:
+        models = get_catalog_models(input_millions=args.input_millions, output_millions=args.output_millions)
+    except ValueError as error:
+        parser.error(str(error))
+    matches = sorted((m for m in models if args.budget is None or m["monthly_cost"] <= args.budget),
+                     key=lambda m: (m["monthly_cost"], m["id"]))
+    print(json.dumps({
+        "currency": "USD",
+        "input_millions": args.input_millions,
+        "output_millions": args.output_millions,
+        "budget": args.budget,
+        "models": [{key: m[key] for key in ("id", "name", "monthly_cost")} for m in matches],
+    }, indent=2, allow_nan=False))
+
+
+if __name__ == "__main__":
+    main()
